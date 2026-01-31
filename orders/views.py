@@ -4,7 +4,8 @@ from .models import Order
 from .serializers import OrderSerializer
 from django.core.cache import cache
 from .permissions import IsOrderOwnerOrAdmin
-
+from rest_framework.response import Response
+from .mixins import ListCacheMixin
 
 class OrderCreateView(generics.CreateAPIView):
     queryset = Order.objects.all()
@@ -13,25 +14,19 @@ class OrderCreateView(generics.CreateAPIView):
 
     def perform_create(self, serializer):
         order = serializer.save()
-        cache.delete(f"user_orders_{order.user.id}")
+
+        cache.delete_pattern(f"user_orders_{order.user.id}*")
 
 
-
-class OrderListView(generics.ListAPIView):
+class OrderListView(ListCacheMixin, generics.ListAPIView):
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated]
+    
 
+    cache_prefix = "user_orders" 
+    
     def get_queryset(self):
-        user=self.request.user
-        cache_key = f"user_orders_{user.id}"
-        
-        data = cache.get(cache_key)
-        if data:
-            return data
-        
-        qs = list(Order.objects.filter(user=user))
-        cache.set(cache_key, qs, 120)
-        return qs
+        return Order.objects.filter(user=self.request.user)
 
 
 class OrderDetailView(generics.RetrieveAPIView):
@@ -43,6 +38,7 @@ class OrderDetailView(generics.RetrieveAPIView):
         if user.is_staff:
             return Order.objects.all()
         return Order.objects.filter(user=user)
+
 
 class OrderUpdateDeleteView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = OrderSerializer
@@ -57,5 +53,6 @@ class OrderUpdateDeleteView(generics.RetrieveUpdateDestroyAPIView):
     def perform_destroy(self, instance):
         instance.status = "cancelled"
         instance.save()
-        cache.delete(f"user_orders_{instance.user.id}")
+
+        cache.delete_pattern(f"user_orders_{instance.user.id}*")
 

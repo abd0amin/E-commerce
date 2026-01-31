@@ -3,7 +3,7 @@ from .models import Order, OrderItem
 from products.models import Product
 from inventory.models import Inventory
 from django.db import transaction
-
+from django.core.cache import cache
 class OrderItemSerializer(serializers.ModelSerializer):
     product_id = serializers.PrimaryKeyRelatedField(
         queryset=Product.objects.filter(is_active=True),
@@ -34,10 +34,14 @@ class OrderSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         items_data = validated_data.pop('items')
         user = self.context['request'].user
+        
 
         with transaction.atomic():
             order = Order.objects.create(user=user, **validated_data)
-
+            
+            items_data.sort(key=lambda x: x['product'].id)
+            
+            
             for item_data in items_data:
                 product = item_data['product']
                 quantity = item_data['quantity']
@@ -66,8 +70,9 @@ class OrderSerializer(serializers.ModelSerializer):
                 )
 
             
-            order.total_price = order.calculate_total()
+            order.total_price = order.calculate_total
             order.save()
+            
 
         return order
 

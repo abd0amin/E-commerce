@@ -20,7 +20,7 @@ class OrderCreateView(generics.CreateAPIView):
 
 class OrderListView(ListCacheMixin, generics.ListAPIView):
     serializer_class = OrderSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOrderOwnerOrAdmin]
     
 
     cache_prefix = "user_orders" 

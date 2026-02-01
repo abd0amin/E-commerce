@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.exceptions import ValidationError
 from products.models import Product
 
 class Warehouse(models.Model):
@@ -17,3 +18,10 @@ class Inventory(models.Model):
 
     def __str__(self):
         return f"{self.product.name} in {self.warehouse.name}"
+    
+    def reduce_stock(self, amount):
+
+        if amount > self.quantity:
+            raise ValidationError("it`s not avilable")
+        self.quantity -= amount
+        self.save()

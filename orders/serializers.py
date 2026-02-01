@@ -1,3 +1,4 @@
+from django.forms import ValidationError
 from rest_framework import serializers
 from .models import Order, OrderItem
 from products.models import Product
@@ -58,8 +59,10 @@ class OrderSerializer(serializers.ModelSerializer):
                     )
 
                 
-                inventory.quantity -= quantity
-                inventory.save()
+                try:
+                    inventory.reduce_stock(quantity)
+                except ValidationError as e:
+                    raise serializers.ValidationError(str(e))
 
                 
                 OrderItem.objects.create(
@@ -68,7 +71,7 @@ class OrderSerializer(serializers.ModelSerializer):
                     quantity=quantity,
                     price=product.price
                 )
-
+                
             
             order.total_price = order.calculate_total
             order.save()

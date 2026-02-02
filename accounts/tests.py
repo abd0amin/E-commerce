@@ -1,7 +1,11 @@
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-# Create your tests here.
+from rest_framework.test import APITestCase
+from rest_framework import status
+from django.urls import reverse
+
+
 
 User = get_user_model()
 
@@ -41,3 +45,43 @@ class UserSecurityTest(TestCase):
             vendor.save()
         except ValidationError:
             self.fail("ValidationError was raised unexpectedly!")
+            
+            
+            
+            
+            
+class AccountsIntegrationTest(APITestCase):
+    def test_user_registration(self):
+        url = reverse('register')
+        data = {
+            "email": "newuser@test.com",
+            "password": "strongpassword123",
+            "password2": "strongpassword123",
+            "first_name": "Ahmed"
+        }
+        response = self.client.post(url, data, format='json')
+        
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        user = User.objects.get(email="newuser@test.com")
+        self.assertEqual(user.first_name, "Ahmed")
+        
+        self.assertNotEqual(user.password, "strongpassword123")
+        self.assertTrue(user.check_password("strongpassword123"))
+        
+    def test_vendor_approval_logic(self):
+        vendor = User.objects.create_user(
+            email='candidate@test.com', password='password', is_vendor=True, is_vendor_approved=False
+        )
+        
+        self.client.force_authenticate(user=vendor)
+        product_url = reverse('product-list-create')
+        data = {"name": "Test", "price": 10, "category": 1}
+        
+        response = self.client.post(product_url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        
+        vendor.is_vendor_approved = True
+        vendor.save()
+        
+        response = self.client.post(product_url, data, format='json')
+        self.assertNotEqual(response.status_code, status.HTTP_403_FORBIDDEN)

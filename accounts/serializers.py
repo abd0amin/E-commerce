@@ -8,7 +8,7 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
     password2 = serializers.CharField(write_only=True)
-
+    first_name = serializers.CharField(required=False)
         
     def validate(self, attrs):
         if attrs["password"] != attrs["password2"]:
@@ -16,10 +16,7 @@ class RegisterSerializer(serializers.Serializer):
         return attrs
     def create(self, validated_data):
         validated_data.pop("password2")
-        user = CustomUser.objects.create_user(
-            email=validated_data["email"],
-            password=validated_data["password"],
-        )
+        user = CustomUser.objects.create_user(**validated_data)
         return user
     def to_representation(self, instance):
         token = RefreshToken.for_user(instance)
@@ -68,7 +65,7 @@ class VendorRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUser
         fields = ['id', 'email', 'is_vendor', 'is_vendor_approved']
-        read_only_fields = ['id', 'email', 'is_vendor_approved']  # اليوزر يقدر يغير is_vendor فقط
+        read_only_fields = ['id', 'email', 'is_vendor_approved']
 
     def update(self, instance, validated_data):
         instance.is_vendor = True  

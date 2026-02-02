@@ -4,7 +4,9 @@ from .models import Order, OrderItem
 from products.models import Product
 from inventory.models import Inventory
 from django.db import transaction
-from django.core.cache import cache
+
+
+
 class OrderItemSerializer(serializers.ModelSerializer):
     product_id = serializers.PrimaryKeyRelatedField(
         queryset=Product.objects.filter(is_active=True),

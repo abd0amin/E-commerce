@@ -5,6 +5,8 @@ from .permissions import IsApprovedVendor
 from django.http import JsonResponse
 from django.core.cache import cache
 from orders.mixins import ListCacheMixin 
+from django.db import connection
+import time
 
 CACHE_TTL = 60 * 5
 
@@ -23,13 +25,30 @@ def test_cache(request):
 
 
 class ProductListForUsers(ListCacheMixin, generics.ListAPIView):
-    queryset = Product.objects.filter(is_active=True)
+    queryset = Product.objects.filter(is_active=True).select_related('category', 'owner')
     serializer_class = ProductListSerializer
     permission_classes = []
     
 
     cache_prefix = "public_products"
     cache_timeout = 300
+    
+    def list(self, request):
+        start_time = time.time() 
+        initial_queries = len(connection.queries) 
+        
+        
+        response = super().list(request)
+        
+        end_time = time.time()
+        final_queries = len(connection.queries)
+        
+        print(f"--- Performance Report ---")
+        print(f"Time Taken: {end_time - start_time:.4f} seconds")
+        print(f"Queries Executed: {final_queries - initial_queries}")
+        print(f"--------------------------")
+        
+        return response
 
 
 
@@ -41,7 +60,7 @@ class ProductListCreateView(ListCacheMixin, generics.ListCreateAPIView):
 
     def get_queryset(self):
 
-        return Product.objects.filter(owner=self.request.user, is_active=True)
+        return Product.objects.filter(owner=self.request.user, is_active=True).select_related('category')
 
     def get_serializer_class(self):
         if self.request.method == "POST":

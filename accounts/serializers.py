@@ -51,7 +51,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUser
         fields = ['email','first_name','last_name']
-        read_only_fields = ['email','first_name','last_name']  # صح 👍
+        read_only_fields = ['email','first_name','last_name']  
 
         
 class LogoutSerializer(serializers.Serializer):

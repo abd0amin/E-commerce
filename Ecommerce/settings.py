@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'rest_framework_simplejwt',
     'rest_framework_simplejwt.token_blacklist',
+    'drf_spectacular',
 ]
 
 MIDDLEWARE = [
@@ -136,6 +137,42 @@ REST_FRAMEWORK = {
     ),
 }
 
+
+REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'E-Commerce Full-Stack API',
+    'DESCRIPTION': (
+        'A comprehensive E-Commerce REST API including:\n\n'
+        '* **Accounts & Auth**: Custom User management for Vendors and Customers.\n'
+        '* **Products & Categories**: Full catalog management.\n'
+        '* **Inventory**: Real-time stock tracking and management.\n'
+        '* **Orders**: Secure ordering process with **Idempotency** protection to prevent duplicate transactions.'
+    ),
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    # عشان يفهم انا مستخدم ايه في الauth
+    'SECURITY': [
+        {'BearerAuth': []}, 
+        {'ApiKeyAuth': []}
+    ],
+    'APPEND_COMPONENTS': {
+        "securitySchemes": {
+            "BearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+            },
+            "ApiKeyAuth": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-Idempotency-Key",
+                "description": "Enter your idempotency key to prevent duplicate requests"
+            }
+        }
+    },
+}
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/

@@ -1,7 +1,7 @@
 from django.db import models
 from django.conf import settings
 from products.models import Product
-
+from decimal import Decimal
 class Order(models.Model):
     STATUS_CHOICES = [
         ("pending", "Pending"),
@@ -46,5 +46,5 @@ class OrderItem(models.Model):
         return f"{self.product.name} x {self.quantity} (Order #{self.order.id})"
 
     @property
-    def total_price(self):
+    def total_price(self) -> Decimal :
         return self.quantity * self.price
